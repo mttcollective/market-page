@@ -1,0 +1,241 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MTT Market</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#5b3fd0">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Market">
+<!-- Phone-only market page. Everything typed or photographed here stays in this phone's own storage (IndexedDB) until it is
+     exported as one file and imported into the tracker on /po. The page holds no MTT numbers itself: the plan is loaded from a file. -->
+<style>
+:root{--bg:#f4f2fb;--card:#fff;--ink:#1d1b2e;--mut:#6f6c86;--line:#e7e4f3;--pri:#5b3fd0;--pri2:#ece8fb;--good:#1f8a5b;--goodt:#e3f4ec;--warn:#b26a00;--warnt:#fdf1dc;--bad:#d23b3b;--badt:#fcebeb}
+@media (prefers-color-scheme:dark){:root{--bg:#14121f;--card:#1d1a2e;--ink:#f0efec;--mut:#9a96b3;--line:#322e4a;--pri:#9b86ff;--pri2:#2a2447;--good:#4cc28e;--goodt:#173328;--warn:#f0a940;--warnt:#3a2c14;--bad:#f07170;--badt:#3a1f25}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{background:#5b3fd0;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:baseline;gap:10px}header h1{font-size:17px;margin:0}header span{font-size:12px;opacity:.85;margin-left:auto;text-align:right}
+main{max-width:760px;margin:0 auto;padding:12px;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{font-size:16px;margin:0 0 10px}h3{font-size:13px;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:80px}button{cursor:pointer;width:auto;font-weight:600}button.p{background:var(--pri);border-color:var(--pri);color:#fff}button.sm{min-height:36px;padding:6px 10px;font-size:14px;font-weight:500}
+button.d{color:var(--bad)}button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut);font-size:13px}.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--pri2);color:var(--pri)}.pill.bad{background:var(--badt);color:var(--bad)}.pill.good{background:var(--goodt);color:var(--good)}.pill.warn{background:var(--warnt);color:var(--warn)}
+.banner{padding:10px 12px;border-radius:10px;font-size:14px}.banner.warn{background:var(--warnt);color:var(--warn)}.banner.bad{background:var(--badt);color:var(--bad)}.banner.good{background:var(--goodt);color:var(--good)}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.item .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.item b{font-size:16px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.thumb{position:relative}.thumb img,.thumb .pdf{height:72px;width:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.thumb .pdf{display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--mut);background:var(--pri2)}
+.thumb button{position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:99px;line-height:1;background:var(--bad);color:#fff;border:0}
+.part{border:1px dashed var(--line);border-radius:10px;padding:8px;margin:6px 0;display:grid;gap:6px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}tr.sub td{font-size:13px;color:var(--mut)}tr.sub td:first-child{padding-left:14px}tr.tot td{font-weight:700}
+.neg{color:var(--bad);font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;border-radius:0;background:transparent;font-size:12px;font-weight:600;color:var(--mut);padding:10px 2px;min-height:54px}nav button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:560px;margin:auto;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);display:none;z-index:9;font-size:14px}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:none;place-items:center;overflow:auto;padding:10px}#viewer img{max-width:100%;max-height:calc(100vh - 80px)}#viewer button{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-weight:600;font-size:14px;background:var(--card)}
+.filebtn input{position:absolute;inset:0;opacity:0;min-height:0;padding:0}
+</style></head><body>
+<header><h1>MTT Market</h1><span id="hd"></span></header>
+<main id="main"></main>
+<nav id="tabs" aria-label="Sections"></nav>
+<div id="toast" role="status"></div>
+<div id="viewer"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const money=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(+n||0)).toLocaleString('en-US'), num=v=>{const f=parseFloat(String(v??'').replace(/[$,\s]/g,''));return isFinite(f)&&f>=0?Math.round(f*100)/100:null};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12)).replace(/[^A-Za-z0-9_-]/g,'');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], mlabel=m=>m&&/^\d{4}-\d\d$/.test(m)?MONTHS[+m.slice(5)-1]+' '+m.slice(0,4):'No month';
+const TABS=[['orders','Orders'],['spend','Spend'],['maybe','Maybe'],['cal','Calendar'],['recap','Recap'],['setup','Setup']];
+const FALLBACK_CATS=['1. All Jewelry','3. Womens - Tops','4. Womens - Bottoms (no denim)','5. Womens - Dress/Romp/Jump','6. Womens - Denim','7. Womens - Swim','8. Shoes','9. Vuori','10. Mens - Tops','11. Mens - Bottoms','12. Mens - Swim','13. Travis Mathew','14. Hats','15. Accessories & Gift'];
+let S={orders:[],maybes:[],plan:null,set:{show:'',people:['Buyer 1','Buyer 2'],me:'Buyer 1',lastExport:null}}, TAB='orders', F=null, URLS={};
+
+/* ---------- storage: this phone only ---------- */
+let DBP=null;
+function db(){return DBP||(DBP=new Promise((ok,no)=>{const r=indexedDB.open('mtt-market',1);r.onupgradeneeded=()=>{const d=r.result;['orders','maybes','photos','kv'].forEach(s=>d.objectStoreNames.contains(s)||d.createObjectStore(s,{keyPath:s==='kv'?'k':'id'}))};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function tx(store,mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(store,mode),s=t.objectStore(store);let out;const r=fn(s);if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
+const put=(s,v)=>tx(s,'readwrite',o=>o.put(v)), del=(s,k)=>tx(s,'readwrite',o=>o.delete(k)), all=s=>tx(s,'readonly',o=>o.getAll()), get=(s,k)=>tx(s,'readonly',o=>o.get(k));
+async function loadAll(){S.orders=(await all('orders')).sort((a,b)=>(b.at||'').localeCompare(a.at||''));S.maybes=(await all('maybes')).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+ const p=await get('kv','plan');S.plan=p?p.v:null;const st=await get('kv','set');if(st)S.set=Object.assign(S.set,st.v)}
+const saveSet=()=>put('kv',{k:'set',v:S.set});
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+
+/* ---------- photos: shrunk on the phone, stored as bytes ---------- */
+async function shrink(file,max){if(file.type==='application/pdf')return {mime:'application/pdf',buf:await file.arrayBuffer()};
+ const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('That photo could not be opened'));i.src=url});
+  const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));if(!blob)throw new Error('That photo could not be saved');return {mime:'image/jpeg',buf:await blob.arrayBuffer()}}finally{URL.revokeObjectURL(url)}}
+async function addPhotos(files,kind,owner){const out=[];for(const f of files){if(!/^image\//.test(f.type)&&f.type!=='application/pdf'){toast('Only photos or PDFs');continue}
+  if(f.type==='application/pdf'&&kind!=='order'){toast('PDFs go under Order form');continue}
+  try{const s=await shrink(f,kind==='order'?2400:1600);const p={id:uid(),owner,kind,mime:s.mime,buf:s.buf,name:f.name||''};await put('photos',p);out.push(p.id)}catch(e){toast(e.message)}}return out}
+async function thumbURL(id){if(URLS[id])return URLS[id];const p=await get('photos',id);if(!p)return null;return URLS[id]={url:p.mime==='application/pdf'?null:URL.createObjectURL(new Blob([p.buf],{type:p.mime})),kind:p.kind,mime:p.mime}}
+async function thumbsHTML(ids,removable){let h='';for(const id of ids||[]){const t=await thumbURL(id);if(!t)continue;h+=`<div class="thumb">${t.url?`<img src="${t.url}" alt="${esc(t.kind)} photo" data-view="${id}">`:`<div class="pdf" data-view="${id}">PDF</div>`}${removable?`<button data-rm="${id}" aria-label="Remove">&times;</button>`:''}</div>`}return h}
+async function viewPhoto(id){const p=await get('photos',id);if(!p)return;const u=URL.createObjectURL(new Blob([p.buf],{type:p.mime})),v=$('viewer');
+ v.innerHTML=(p.mime==='application/pdf'?`<a href="${u}" target="_blank" rel="noopener" style="color:#fff;font-size:18px">Open the PDF</a>`:`<img src="${u}" alt="${esc(p.kind)} photo">`)+'<button aria-label="Close">Close</button>';v.style.display='grid';v.onclick=()=>{v.style.display='none';v.innerHTML='';URL.revokeObjectURL(u)}}
+const b64=buf=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(r.error);r.readAsDataURL(new Blob([buf]))});
+const unb64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+
+/* ---------- plan maths (a copy of the tracker's numbers from the day the plan file was made) ---------- */
+const cats=()=>S.plan?S.plan.categories.map(c=>c.category):FALLBACK_CATS;
+const catObj=c=>S.plan&&S.plan.categories.find(x=>x.category===c);
+function partsOf(o){const ps=(o.parts||[]).filter(p=>num(p.amount));if(ps.length)return ps.map(p=>({category:p.category||'',sub:p.sub||null,m:p.ship_month||(o.ship||'').slice(0,7)||'',amount:num(p.amount)}));
+ return num(o.total)?[{category:'',sub:null,m:(o.ship||'').slice(0,7)||'',amount:num(o.total)}]:[]}
+function written(filter){const W={};for(const o of S.orders){if(filter&&!filter(o))continue;for(const p of partsOf(o)){const k=p.m+'|'+p.category;W[k]=(W[k]||0)+p.amount;if(p.sub){const sk=k+'|'+p.sub.department+'|'+p.sub.class_name+'|'+(p.sub.subclass||'');W[sk]=(W[sk]||0)+p.amount}const mk=p.m+'|*';W[mk]=(W[mk]||0)+p.amount}}return W}
+function monthsShown(W){const s=new Set(S.plan?S.plan.months:[]);Object.keys(W).forEach(k=>s.add(k.split('|')[0]));return [...s].sort((a,b)=>(a||'9999').localeCompare(b||'9999'))}
+function monthState(m,W){const t=S.plan&&S.plan.totals[m],w=W[m+'|*']||0;if(!t)return {w,cap:null,committed:null,left:null};const committed=(+t.approved||0)+(+t.pending||0);return {w,cap:t.budget??t.cash_cap,cash:t.cap==='cash',committed,left:(+t.room||0)-w,short:t.short_cats||[]}}
+
+/* ---------- screens ---------- */
+function tabs(){$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}"${k===TAB?' class="on" aria-current="page"':''}>${l}${k==='orders'&&S.orders.length?' ('+S.orders.length+')':k==='maybe'&&S.maybes.length?' ('+S.maybes.length+')':''}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{F=null;go(b.dataset.tab)});$('hd').textContent=(S.set.show||'No show name')+' · '+S.set.me}
+async function go(t){TAB=t;tabs();window.scrollTo(0,0);await ({orders:vOrders,spend:vSpend,maybe:vMaybe,cal:vCal,recap:vRecap,setup:vSetup})[t]()}
+function backupBanner(){const n=S.orders.length+S.maybes.length;if(!n)return '';const last=S.set.lastExport,changed=!last||S.orders.concat(S.maybes).some(o=>(o.updated||o.at||'')>last);
+ return changed?`<div class="banner warn">These orders are only on this phone. ${last?'Changed since the last export.':'Not exported yet.'} <button class="sm" data-go="setup">Export now</button></div>`:''}
+function wire(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));document.querySelectorAll('[data-view]').forEach(e=>e.onclick=()=>viewPhoto(e.dataset.view))}
+
+async function vOrders(){if(F)return vForm();let h=backupBanner()+(S.plan?'':`<div class="banner warn">No plan loaded, so spend cannot be compared to the buy plan. <button class="sm" data-go="setup">Load plan</button></div>`);
+ h+=`<button class="p" id="add" style="width:100%">+ New order</button>`;
+ if(!S.orders.length)h+=`<div class="card mut">No orders yet. Tap New order, type the brand and total, and add a photo of the order form.</div>`;
+ for(const o of S.orders){const ps=partsOf(o);h+=`<div class="item" data-ed="${o.id}"><div class="t"><b>${esc(o.brand)}</b><b class="n">${num(o.total)!=null?money(o.total):''}</b></div>
+  <div class="mut">${o.po?'PO '+esc(o.po)+' · ':''}${o.ship?'ships '+esc(o.ship):'<span class="pill warn">no ship date</span>'}${o.cancel?' · cancel '+esc(o.cancel):''} · ${esc(o.by||'')}</div>
+  <div class="mut">${ps.map(p=>esc((p.category||'no category')+(p.sub&&p.sub.subclass?' / '+p.sub.subclass:'')+' '+money(p.amount))).join(' · ')||'<span class="pill warn">no dollars</span>'}</div>
+  ${(o.photos||[]).some(x=>x.kind==='order')?'':'<span class="pill warn">no order-form photo</span>'}<div class="thumbs">${await thumbsHTML((o.photos||[]).map(x=>x.id))}</div></div>`}
+ $('main').innerHTML=h;wire();$('add').onclick=()=>{F=blank();vForm()};
+ document.querySelectorAll('[data-ed]').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.view)return;F=JSON.parse(JSON.stringify(S.orders.find(o=>o.id===e.dataset.ed)));F._edit=true;vForm()})}
+function blank(){return {id:uid(),brand:'',po:'',total:'',ship:'',cancel:'',by:S.set.me,note:'',parts:[{category:'',sub:null,ship_month:'',amount:''}],photos:[],at:new Date().toISOString()}}
+
+function readForm(){if(!F)return;['brand','po','total','ship','cancel','note'].forEach(k=>{const e=$('f_'+k);if(e)F[k]=e.value});const by=$('f_by');if(by)F.by=by.value;
+ document.querySelectorAll('.part').forEach((d,i)=>{const p=F.parts[i];if(!p)return;p.category=d.querySelector('.pc').value;const si=d.querySelector('.ps').value,c=catObj(p.category);p.sub=si!==''&&c&&c.subclasses[+si]?(({department,class_name,subclass})=>({department,class_name,subclass}))(c.subclasses[+si]):null;p.ship_month=d.querySelector('.pm').value;p.amount=d.querySelector('.pa').value})}
+async function vForm(){const o=F,tot=num(o.total),alloc=o.parts.reduce((a,p)=>a+(num(p.amount)||0),0);
+ const partHTML=(p,i)=>{const c=catObj(p.category),subs=c?c.subclasses:[];const si=p.sub?subs.findIndex(s=>s.department===p.sub.department&&s.class_name===p.sub.class_name&&(s.subclass||'')===(p.sub.subclass||'')):-1;
+  return `<div class="part"><div class="grid"><label>Category<select class="pc"><option value="">Choose</option>${cats().map(x=>`<option${x===p.category?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
+   <label>Subclass (optional)<select class="ps"><option value="">Any</option>${subs.map((s,j)=>`<option value="${j}"${j===si?' selected':''}>${esc(s.class_name+(s.subclass?' / '+s.subclass:''))}</option>`).join('')}</select></label>
+   <label>Ship month<input class="pm" type="month" value="${esc(p.ship_month||(o.ship||'').slice(0,7))}"></label><label>Dollars at cost<input class="pa" inputmode="decimal" placeholder="${o.parts.length===1&&tot!=null?tot:''}" value="${esc(p.amount)}"></label></div>
+   ${o.parts.length>1?`<button class="sm d" data-rp="${i}">Remove this split</button>`:''}</div>`};
+ const group=k=>o.photos.filter(x=>x.kind===k).map(x=>x.id);
+ const photoRow=async(k,label,acc,hint)=>`<h3>${label}</h3><div class="mut">${hint}</div><div class="thumbs">${await thumbsHTML(group(k),true)}</div><div class="row" style="margin-top:6px"><span class="filebtn">Add ${label.toLowerCase()}<input type="file" accept="${acc}" multiple data-ph="${k}" aria-label="Add ${label.toLowerCase()}"></span></div>`;
+ $('main').innerHTML=`<div class="card"><h2>${o._edit?'Edit order':'New order'}</h2>
+  <label>Brand<input id="f_brand" list="brands" autocomplete="off" value="${esc(o.brand)}"></label><datalist id="brands">${((S.plan&&S.plan.brands)||[]).map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+  <div class="grid" style="margin-top:10px"><label>PO number<input id="f_po" autocomplete="off" value="${esc(o.po)}"></label><label>Order total at cost<input id="f_total" inputmode="decimal" value="${esc(o.total)}"></label>
+  <label>Ship date<input id="f_ship" type="date" value="${esc(o.ship)}"></label><label>Cancel date<input id="f_cancel" type="date" value="${esc(o.cancel)}"></label></div>
+  <label style="margin-top:10px">Written by<select id="f_by">${S.set.people.map(p=>`<option${p===o.by?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
+  <h3>Category and ship month</h3><div class="mut">One row if the whole order is one category and one month. Add a split for each other category or ship month.${tot!=null&&o.parts.length>1?` Split so far ${money(alloc)} of ${money(tot)}.`:''}</div>
+  ${o.parts.map(partHTML).join('')}<button class="sm" id="addpart">+ Add a split</button>
+  ${await photoRow('order','Order form','image/*,application/pdf','Photo of each page of the paper order, or the PDF. Read into lines when you import at home.')}
+  ${await photoRow('product','Product photos','image/*','Styles you ordered.')}${await photoRow('display','Display photos','image/*','How the brand showed it.')}
+  <label style="margin-top:12px">Notes<textarea id="f_note">${esc(o.note)}</textarea></label>
+  <div class="row" style="margin-top:12px"><button class="p" id="save" style="flex:1">Save order</button><button id="cancel">Cancel</button>${o._edit?'<button class="d" id="del">Delete</button>':''}</div></div>`;
+ wire();
+ $('f_ship').onchange=()=>{readForm();vForm()};$('addpart').onclick=()=>{readForm();F.parts.push({category:'',sub:null,ship_month:(F.ship||'').slice(0,7),amount:''});vForm()};
+ document.querySelectorAll('.pc').forEach(s=>s.onchange=()=>{readForm();vForm()});
+ document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{readForm();F.parts.splice(+b.dataset.rp,1);vForm()});
+ document.querySelectorAll('[data-ph]').forEach(inp=>inp.onchange=async()=>{readForm();const k=inp.dataset.ph;toast('Saving photo…');const ids=await addPhotos([...inp.files],k,F.id);ids.forEach(id=>F.photos.push({id,kind:k}));vForm()});
+ document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();readForm();F.photos=F.photos.filter(x=>x.id!==b.dataset.rm);F._gone=(F._gone||[]).concat(b.dataset.rm);vForm()});
+ $('cancel').onclick=async()=>{const keep=new Set(((S.orders.find(x=>x.id===F.id)||{}).photos||[]).map(x=>x.id));for(const p of F.photos)if(!keep.has(p.id))await del('photos',p.id);F=null;go('orders')};
+ if($('del'))$('del').onclick=async()=>{if(!confirm('Delete this order and its photos from this phone?'))return;for(const p of (S.orders.find(x=>x.id===F.id)||F).photos)await del('photos',p.id);await del('orders',F.id);F=null;await loadAll();toast('Order deleted');go('orders')};
+ $('save').onclick=async()=>{readForm();const o=F;if(!o.brand.trim()){toast('Type the brand');return}
+  if(o.total&&num(o.total)==null){toast('Order total must be a number');return}
+  for(const p of o.parts)if(p.amount&&num(p.amount)==null){toast('Split dollars must be a number');return}
+  if(o.ship&&o.cancel&&o.cancel<o.ship&&!confirm('The cancel date is before the ship date. Save anyway?'))return;
+  if(o.parts.length===1&&!o.parts[0].amount&&num(o.total)!=null)o.parts[0].amount=String(num(o.total));
+  const t=num(o.total),a=o.parts.reduce((x,p)=>x+(num(p.amount)||0),0);if(t!=null&&o.parts.length>1&&Math.abs(t-a)>1&&!confirm(`The splits add to ${money(a)} but the order total is ${money(t)}. Save anyway?`))return;
+  o.parts=o.parts.filter(p=>p.category||p.amount);o.parts.forEach(p=>{if(!p.ship_month)p.ship_month=(o.ship||'').slice(0,7)});
+  for(const id of o._gone||[])await del('photos',id);const rec=Object.assign({},o,{brand:o.brand.trim(),updated:new Date().toISOString()});delete rec._edit;delete rec._gone;
+  await put('orders',rec);F=null;await loadAll();toast('Order saved on this phone');go('orders')}}
+
+async function vSpend(){const W=written(),ms=monthsShown(W);let h=backupBanner();
+ if(!S.plan)h+=`<div class="banner warn">No plan loaded. Showing only what has been written at the show. <button class="sm" data-go="setup">Load plan</button></div>`;
+ else h+=`<div class="mut">Plan copied from the tracker on ${esc(S.plan.made)}. Already committed = approved POs + pending prebooks that day. Orders written here are added on top.</div>`;
+ h+=`<div class="card"><h2>By ship month</h2><table><tr><th>Ship month</th><th>${S.plan?'Cap':''}</th><th>${S.plan?'Already':''}</th><th>Show</th><th>${S.plan?'Left':''}</th></tr>`;
+ let any=false;for(const m of ms){const s=monthState(m,W);if(!s.w&&s.cap==null)continue;any=true;h+=`<tr><td>${esc(mlabel(m))}${s.cash?' <span class="pill">cash cap</span>':''}</td><td>${s.cap!=null?money(s.cap):''}</td><td>${s.committed!=null?money(s.committed):''}</td><td>${s.w?money(s.w):''}</td><td class="${s.left<0?'neg':''}">${s.left!=null?money(s.left):''}</td></tr>`}
+ h+=`</table>${any?'':'<div class="mut">Nothing yet.</div>'}</div>`;
+ for(const m of ms){const s=monthState(m,W),rows=[];const names=new Set(cats());Object.keys(W).forEach(k=>{const [km,kc]=k.split('|');if(km===m&&kc!=='*'&&k.split('|').length===2)names.add(kc)});
+  for(const c of names){const co=catObj(c),pm=co&&co.months[m],w=W[m+'|'+c]||0;if(!w&&!(pm&&(pm.buy||pm.committed)))continue;const left=pm?pm.buy-pm.committed-w:null;
+   rows.push(`<tr><td>${esc(c||'No category')}${pm&&pm.short>0?` <span class="pill warn" title="The cash cap leaves this category short of what it needs">cap leaves ${money(pm.short)} short</span>`:''}</td><td>${pm?money(pm.buy):''}</td><td>${pm?money(pm.committed):''}</td><td>${w?money(w):''}</td><td class="${left<0?'neg':''}">${left!=null?money(left):''}</td></tr>`);
+   if(co)for(const sb of co.subclasses){const sw=W[m+'|'+c+'|'+sb.department+'|'+sb.class_name+'|'+(sb.subclass||'')]||0,sp=sb.months[m];if(!sw)continue;rows.push(`<tr class="sub"><td>${esc(sb.class_name+(sb.subclass?' / '+sb.subclass:''))}</td><td>${sp?money(sp.buy):''}</td><td></td><td>${money(sw)}</td><td class="${sp&&sp.buy-sw<0?'neg':''}">${sp?money(sp.buy-sw):''}</td></tr>`)}}
+  if(!rows.length)continue;
+  h+=`<div class="card"><h2>${esc(mlabel(m))}</h2>${s.left!=null&&s.left<0?`<div class="banner bad">Over the ${s.cash?'cash cap':'month budget'} by ${money(-s.left)}.</div>`:''}
+   ${s.left!=null&&s.left<0&&rows.some(r=>/cap leaves/.test(r))?`<div class="banner warn" style="margin-top:6px">Conflict: the month is over the cash cap, and the cap already leaves growth categories short. Buying more here means pulling from another category or going past the cap.</div>`:''}
+   <table><tr><th>Category</th><th>Plan buy</th><th>Already</th><th>Show</th><th>Left</th></tr>${rows.join('')}</table></div>`}
+ $('main').innerHTML=h;wire()}
+
+async function vMaybe(){let h=`<div class="card"><h2>Maybe list</h2><div class="mut">Lines you liked but did not write. Never counted as spend.</div>
+  <label style="margin-top:8px">Brand<input id="m_brand" list="brands2" autocomplete="off"></label><datalist id="brands2">${((S.plan&&S.plan.brands)||[]).map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+  <div class="grid" style="margin-top:10px"><label>Category<select id="m_cat"><option value="">Not sure</option>${cats().map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label>Rough dollars at cost<input id="m_est" inputmode="decimal"></label>
+  <label>Ship month<input id="m_month" type="month"></label><label>Seen by<select id="m_by">${S.set.people.map(p=>`<option${p===S.set.me?' selected':''}>${esc(p)}</option>`).join('')}</select></label></div>
+  <label style="margin-top:10px">Note<textarea id="m_note" placeholder="What you liked, minimums, rep name"></textarea></label>
+  <div class="row" style="margin-top:10px"><span class="filebtn">Add photos<input type="file" accept="image/*" multiple id="m_ph" aria-label="Add photos"></span><span class="mut" id="m_phn"></span><button class="p" id="m_save" style="margin-left:auto">Add to maybe list</button></div></div>`;
+ for(const m of S.maybes)h+=`<div class="item"><div class="t"><b>${esc(m.brand)}</b><b class="n">${num(m.est)!=null?'about '+money(m.est):''}</b></div><div class="mut">${esc([m.category,m.ship_month?mlabel(m.ship_month):'',m.by].filter(Boolean).join(' · '))}</div>
+  ${m.note?`<div style="white-space:pre-wrap">${esc(m.note)}</div>`:''}<div class="thumbs">${await thumbsHTML((m.photos||[]).map(x=>x.id))}</div><div class="row" style="margin-top:8px"><button class="sm" data-mw="${m.id}">We wrote it: make an order</button><button class="sm d" data-md="${m.id}">Remove</button></div></div>`;
+ $('main').innerHTML=h;wire();const mid=uid();let ph=[];
+ $('m_ph').onchange=async()=>{const ids=await addPhotos([...$('m_ph').files],'product',mid);ph=ph.concat(ids.map(id=>({id,kind:'product'})));$('m_phn').textContent=ph.length+' photo'+(ph.length===1?'':'s')};
+ $('m_save').onclick=async()=>{const brand=$('m_brand').value.trim();if(!brand){toast('Type the brand');return}if($('m_est').value&&num($('m_est').value)==null){toast('Rough dollars must be a number');return}
+  await put('maybes',{id:mid,brand,category:$('m_cat').value,est:$('m_est').value,ship_month:$('m_month').value,by:$('m_by').value,note:$('m_note').value,photos:ph,at:new Date().toISOString()});await loadAll();toast('Added to maybe list');go('maybe')};
+ document.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this from the maybe list?'))return;const m=S.maybes.find(x=>x.id===b.dataset.md);for(const p of m.photos||[])await del('photos',p.id);await del('maybes',m.id);await loadAll();go('maybe')});
+ document.querySelectorAll('[data-mw]').forEach(b=>b.onclick=async()=>{const m=S.maybes.find(x=>x.id===b.dataset.mw);F=blank();F.brand=m.brand;F.note=m.note||'';F.total=m.est||'';F.parts=[{category:m.category||'',sub:null,ship_month:m.ship_month||'',amount:m.est||''}];F.photos=(m.photos||[]).slice();
+  await del('maybes',m.id);await loadAll();TAB='orders';tabs();vForm();toast('Moved to a new order: add the PO number and order form')})}
+
+async function vCal(){const by={};for(const o of S.orders){const m=(o.ship||'').slice(0,7);(by[m]=by[m]||[]).push(o)}const W=written();let h='';
+ for(const m of Object.keys(by).sort((a,b)=>(a||'9999').localeCompare(b||'9999'))){const s=monthState(m,W);h+=`<div class="card"><h2>${esc(m?mlabel(m):'No ship date yet')} <span class="mut">${money(by[m].reduce((a,o)=>a+(num(o.total)||0),0))} written${s.left!=null?' · '+(s.left<0?'over cap by '+money(-s.left):money(s.left)+' left'):''}</span></h2>`;
+  for(const o of by[m].sort((a,b)=>(a.ship||'').localeCompare(b.ship||'')))h+=`<div class="item"><div class="t"><b>${o.ship?esc(MONTHS[+o.ship.slice(5,7)-1]+' '+(+o.ship.slice(8))):'?'} · ${esc(o.brand)}</b><b class="n">${num(o.total)!=null?money(o.total):''}</b></div><div class="mut">${o.cancel?'cancel by '+esc(o.cancel)+' · ':''}${o.po?'PO '+esc(o.po)+' · ':''}${esc(partsOf(o).map(p=>p.category||'no category').filter((x,i,a)=>a.indexOf(x)===i).join(', '))}</div></div>`;h+='</div>'}
+ $('main').innerHTML=h||'<div class="card mut">Orders appear here by ship date once you add them.</div>';wire()}
+
+function recapText(day){const os=S.orders.filter(o=>isoLocal(o.at)===day),ms=S.maybes.filter(m=>isoLocal(m.at)===day),W=written(),sum=a=>a.reduce((x,o)=>x+(num(o.total)||0),0),L=[];
+ L.push(`${S.set.show||'Market'} recap, ${day}`);L.push(`Orders written today: ${os.length}, ${money(sum(os))} at cost`);
+ for(const p of S.set.people){const mine=os.filter(o=>o.by===p);if(mine.length)L.push(`  ${p}: ${mine.length}, ${money(sum(mine))}`)}
+ for(const o of os)L.push(`- ${o.brand}${o.po?' PO '+o.po:''}: ${num(o.total)!=null?money(o.total):'no total'}, ${o.ship?'ships '+o.ship:'no ship date'}${(o.photos||[]).some(x=>x.kind==='order')?'':' (no order-form photo)'}`);
+ L.push(`Show total so far: ${S.orders.length} orders, ${money(sum(S.orders))}`);
+ for(const m of monthsShown(W)){const s=monthState(m,W);if(!s.w)continue;L.push(`${mlabel(m)}: ${money(s.w)} written at the show${s.left!=null?(s.left<0?`, OVER the ${s.cash?'cash cap':'budget'} by ${money(-s.left)}`:`, ${money(s.left)} left`):''}`)}
+ if(ms.length)L.push(`Maybe list added today: ${ms.map(m=>m.brand+(num(m.est)!=null?' about '+money(m.est):'')).join('; ')}`);
+ const miss=S.orders.filter(o=>!o.ship||num(o.total)==null||!(o.photos||[]).some(x=>x.kind==='order'));if(miss.length)L.push(`To fix: ${miss.map(o=>o.brand).join(', ')} (missing ship date, total or order-form photo)`);return L.join('\n')}
+const isoLocal=s=>{if(!s)return '';const d=new Date(s);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function vRecap(){const day=vRecap.day||today(),txt=recapText(day);
+ $('main').innerHTML=backupBanner()+`<div class="card"><h2>Evening recap</h2><label>Day<input type="date" id="r_day" value="${esc(day)}"></label><pre id="r_txt" style="white-space:pre-wrap;font:inherit;font-size:14px;margin:12px 0">${esc(txt)}</pre>
+  <div class="row"><button class="p" id="r_share">Share or copy recap</button></div><div class="mut" style="margin-top:8px">Nothing is sent by this page. Share hands the text to Messages, Mail or Notes for you to send.</div></div>`;wire();
+ $('r_day').onchange=()=>{vRecap.day=$('r_day').value;vRecap()};
+ $('r_share').onclick=async()=>{try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);toast('Recap copied')}}catch(e){if(e.name!=='AbortError')toast('Could not share: '+e.message)}}}
+
+/* ---------- setup: plan in, orders out ---------- */
+async function exportBlob(){const parts=[],photo=async x=>{const p=await get('photos',x.id);return p?{kind:x.kind,mime:p.mime,data:await b64(p.buf)}:null};
+ const head={app:'mtt-market',version:1,show:S.set.show,exported_at:new Date().toISOString(),device:S.set.me};parts.push(JSON.stringify(head).slice(0,-1)+',"orders":[');
+ for(let i=0;i<S.orders.length;i++){const o=S.orders[i],ph=(await Promise.all((o.photos||[]).map(photo))).filter(Boolean);
+  parts.push((i?',':'')+JSON.stringify({id:o.id,brand:o.brand,po:o.po||null,total:num(o.total),ship:o.ship||null,cancel:o.cancel||null,by:o.by||null,note:o.note||null,at:o.at||null,
+   parts:(o.parts||[]).map(p=>({category:p.category||null,department:p.sub?p.sub.department:null,class_name:p.sub?p.sub.class_name:null,subclass:p.sub?p.sub.subclass||null:null,ship_month:p.ship_month||null,amount:num(p.amount)})),photos:ph}))}
+ parts.push('],"maybes":[');
+ for(let i=0;i<S.maybes.length;i++){const m=S.maybes[i],ph=(await Promise.all((m.photos||[]).map(photo))).filter(Boolean);parts.push((i?',':'')+JSON.stringify({id:m.id,brand:m.brand,note:m.note||null,est:num(m.est),category:m.category||null,ship_month:m.ship_month||null,by:m.by||null,at:m.at||null,photos:ph}))}
+ parts.push(']}');return new Blob(parts,{type:'application/json'})}
+async function doExport(){if(!S.orders.length&&!S.maybes.length){toast('Nothing to export yet');return}toast('Building the file…');const blob=await exportBlob(),name=`mtt-market-${today()}-${(S.set.me||'phone').toLowerCase().replace(/[^a-z0-9]/g,'')}.json`,file=new File([blob],name,{type:'application/json'});
+ let done=false;try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});done=true}}catch(e){if(e.name==='AbortError')return}
+ if(!done){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+ S.set.lastExport=new Date().toISOString();await saveSet();toast('Exported. Orders stay on this phone too.');go('setup')}
+async function mergeFile(file){const doc=JSON.parse(await file.text());
+ if(doc.app==='mtt-market-plan'){if(!Array.isArray(doc.categories)||!doc.totals)throw new Error('That plan file is not complete');await put('kv',{k:'plan',v:doc});await loadAll();toast('Plan loaded ('+doc.made+')');return}
+ if(doc.app!=='mtt-market')throw new Error('That is not a market file');let n=0;const have=new Set(S.orders.map(o=>o.id).concat(S.maybes.map(m=>m.id)));
+ const take=async(x,store)=>{if(have.has(x.id)||!x.id||!x.brand)return;const photos=[];for(const p of x.photos||[]){if(!['image/jpeg','image/png','application/pdf'].includes(p.mime))continue;const id=uid();await put('photos',{id,owner:x.id,kind:p.kind,mime:p.mime,buf:unb64(p.data)});photos.push({id,kind:p.kind})}
+  const rec=store==='orders'?{id:x.id,brand:x.brand,po:x.po||'',total:x.total??'',ship:x.ship||'',cancel:x.cancel||'',by:x.by||'',note:x.note||'',at:x.at||new Date().toISOString(),parts:(x.parts||[]).map(p=>({category:p.category||'',sub:p.department?{department:p.department,class_name:p.class_name,subclass:p.subclass||''}:null,ship_month:p.ship_month||'',amount:p.amount??''})),photos}
+   :{id:x.id,brand:x.brand,note:x.note||'',est:x.est??'',category:x.category||'',ship_month:x.ship_month||'',by:x.by||'',at:x.at||new Date().toISOString(),photos};rec.updated=new Date().toISOString();await put(store,rec);n++};
+ for(const o of doc.orders||[])await take(o,'orders');for(const m of doc.maybes||[])await take(m,'maybes');await loadAll();toast(n?`${n} added from the other phone`:'Nothing new in that file')}
+async function vSetup(){const onTracker=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=`${Math.round((e.usage||0)/1e6)} MB used on this phone`}}catch(e){}
+ $('main').innerHTML=`<div class="card"><h2>Send orders home</h2><div class="mut">Makes one file with every order, photo and maybe-list item. AirDrop or save it, then drop it on the tracker's Purchase orders page. Orders stay on this phone as well. Export every evening as a backup.</div>
+   <div class="row" style="margin-top:10px"><button class="p" id="x_export">Export ${S.orders.length} order${S.orders.length===1?'':'s'}</button><span class="mut">${S.set.lastExport?'Last export '+esc(isoLocal(S.set.lastExport)):'Never exported'}</span></div></div>
+  <div class="card"><h2>Buy plan</h2><div class="mut">${S.plan?`Loaded: made ${esc(S.plan.made)}${S.plan.cash_source?', cash cap from '+esc(S.plan.cash_source):''}.`:'Not loaded.'} The plan is a copy; it does not update at the show.</div>
+   <div class="row" style="margin-top:10px">${onTracker?'<button id="x_fetch">Get plan from the tracker</button><a id="x_dl" class="filebtn" href="/api/market/plan" download="mtt-market-plan.json">Download plan file for a phone</a>':''}<span class="filebtn">Load plan file<input type="file" accept="application/json,.json" id="x_plan" aria-label="Load plan file"></span></div></div>
+  <div class="card"><h2>Add orders from another phone</h2><div class="mut">Open an export file someone sent you. Orders already here are skipped.</div><div class="row" style="margin-top:10px"><span class="filebtn">Open market file<input type="file" accept="application/json,.json" id="x_merge" aria-label="Open market file"></span></div></div>
+  <div class="card"><h2>This show</h2><label>Show name<input id="x_show" value="${esc(S.set.show)}" placeholder="January market"></label>
+   <label style="margin-top:10px">Buyers (comma separated)<input id="x_people" value="${esc(S.set.people.join(', '))}"></label>
+   <label style="margin-top:10px">This phone belongs to<select id="x_me">${S.set.people.map(p=>`<option${p===S.set.me?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
+   <div class="mut" style="margin-top:10px">${esc(est)}${est?' · ':''}<span id="x_persist"></span></div></div>
+  <div class="card"><h2>After the show</h2><div class="mut">Once the tracker has imported everything, clear this phone.</div><button class="d" id="x_clear" style="margin-top:8px">Delete all orders and photos from this phone</button></div>`;wire();
+ $('x_export').onclick=doExport;const file=id=>$(id).onchange=async()=>{try{await mergeFile($(id).files[0])}catch(e){toast(e.message||'Could not read that file')}go('setup')};file('x_plan');file('x_merge');
+ if($('x_fetch'))$('x_fetch').onclick=async()=>{try{toast('Getting the plan…');const r=await fetch('/api/market/plan');const j=await r.json();if(!r.ok)throw new Error(j.error);await put('kv',{k:'plan',v:j});await loadAll();toast('Plan loaded');go('setup')}catch(e){toast('Could not get the plan: '+e.message)}};
+ $('x_show').onchange=async()=>{S.set.show=$('x_show').value.trim();await saveSet();tabs()};
+ $('x_people').onchange=async()=>{const p=$('x_people').value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8);if(p.length){S.set.people=p;if(!p.includes(S.set.me))S.set.me=p[0];await saveSet();go('setup')}};
+ $('x_me').onchange=async()=>{S.set.me=$('x_me').value;await saveSet();tabs()};
+ $('x_clear').onclick=async()=>{if(!confirm('Delete every order, maybe-list item and photo from this phone? Only do this after the tracker has imported your export.'))return;if(!confirm('This cannot be undone. Delete everything?'))return;
+  for(const s of ['orders','maybes','photos'])await tx(s,'readwrite',o=>o.clear());S.set.lastExport=null;await saveSet();await loadAll();toast('Cleared');go('orders')};
+ if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{$('x_persist')&&($('x_persist').textContent=p?'Storage is protected from automatic clean-up.':'Add this page to the home screen so the phone keeps its data.')})}
+
+(async()=>{try{await loadAll()}catch(e){$('main').innerHTML='<div class="banner bad">This browser cannot store orders (private browsing?). Open the page in normal Safari.</div>';return}
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ go('orders')})();
+</script></body></html>

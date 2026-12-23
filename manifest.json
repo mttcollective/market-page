@@ -1,0 +1,2 @@
+{"name": "MTT Market", "short_name": "Market", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f4f2fb", "theme_color": "#5b3fd0",
+ "description": "Orders written at market, kept on this phone until imported into the MTT planning tracker."}
